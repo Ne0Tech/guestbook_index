@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Guestbook</title>
+
+  <!-- Supabase CDN (TODO 3) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <!-- TODO 11 BONUS — CSS Styling -->
+  <style>
+    /* ── Reset & base ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      background: #0f0f1a;
+      color: #e2e2f0;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      font-size: 15px;
+      line-height: 1.6;
+    }
+
+    /* ── Page header ── */
+    header {
+      background: linear-gradient(135deg, #1a1a2e, #16213e);
+      border-bottom: 2px solid #2e2e52;
+      padding: 28px 24px;
+      text-align: center;
+    }
+
+    header h1 {
+      font-size: 2rem;
+      font-weight: 700;
+      color: #fff;
+      letter-spacing: -0.5px;
+    }
+
+    header p {
+      color: #8888aa;
+      margin-top: 6px;
+      font-size: 0.9rem;
+    }
+
+    /* ── Main layout ── */
+    main {
+      max-width: 640px;
+      margin: 0 auto;
+      padding: 36px 20px 80px;
+    }
+
+    /* ── Form card ── */
+    .form-card {
+      background: #1a1a2e;
+      border: 1px solid #2e2e52;
+      border-radius: 12px;
+      padding: 24px;
+      margin-bottom: 40px;
+    }
+
+    .form-card h2 {
+      font-size: 1rem;
+      font-weight: 700;
+      color: #7c6af7;
+      text-transform: uppercase;
+      letter-spacing: 1.4px;
+      margin-bottom: 18px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: #8888aa;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      margin-bottom: 5px;
+      margin-top: 14px;
+    }
+
+    label:first-of-type { margin-top: 0; }
+
+    input[type="text"],
+    textarea {
+      width: 100%;
+      background: #111125;
+      border: 1px solid #2e2e52;
+      border-radius: 7px;
+      color: #e2e2f0;
+      font-size: 0.95rem;
+      padding: 10px 14px;
+      font-family: inherit;
+      transition: border-color 0.2s;
+      outline: none;
+    }
+
+    input[type="text"]:focus,
+    textarea:focus {
+      border-color: #7c6af7;
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 90px;
+    }
+
+    button[type="submit"] {
+      margin-top: 18px;
+      width: 100%;
+      padding: 11px;
+      background: #7c6af7;
+      color: #fff;
+      font-size: 0.95rem;
+      font-weight: 700;
+      border: none;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+    }
+
+    button[type="submit"]:hover  { background: #6a57e8; }
+    button[type="submit"]:active { transform: scale(0.98); }
+
+    /* ── Status message ── */
+    #status {
+      font-size: 0.85rem;
+      margin-top: 10px;
+      min-height: 20px;
+      text-align: center;
+    }
+    #status.ok  { color: #66bb6a; }
+    #status.err { color: #f07178; }
+
+    /* ── Section heading ── */
+    .entries-heading {
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1.6px;
+      color: #7c6af7;
+      padding-bottom: 10px;
+      border-bottom: 1px solid #2e2e52;
+      margin-bottom: 20px;
+    }
+
+    /* ── Loading indicator ── */
+    #loading {
+      text-align: center;
+      color: #8888aa;
+      padding: 20px;
+      display: none;
+    }
+
+    /* ── Empty state ── */
+    #empty {
+      text-align: center;
+      color: #8888aa;
+      font-style: italic;
+      padding: 30px;
+      display: none;
+    }
+
+    /* ── Entry cards ── */
+    #entries {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .entry {
+      background: #1a1a2e;
+      border: 1px solid #2e2e52;
+      border-radius: 10px;
+      padding: 16px 18px;
+      position: relative;
+      transition: border-color 0.2s;
+    }
+
+    .entry:hover { border-color: #3e3e62; }
+
+    .entry-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .entry-name {
+      font-weight: 700;
+      color: #4fc3f7;
+      font-size: 0.95rem;
+    }
+
+    /* TODO 12 BONUS — timestamp */
+    .entry-time {
+      font-size: 0.75rem;
+      color: #555570;
+      white-space: nowrap;
+    }
+
+    .entry-message {
+      color: #c8c8e0;
+      font-size: 0.93rem;
+      line-height: 1.55;
+    }
+
+    /* Delete button */
+    .delete-btn {
+      position: absolute;
+      top: 10px;
+      right: 12px;
+      background: none;
+      border: 1px solid transparent;
+      color: #555570;
+      font-size: 1rem;
+      cursor: pointer;
+      border-radius: 5px;
+      padding: 2px 7px;
+      line-height: 1;
+      transition: color 0.15s, border-color 0.15s, background 0.15s;
+    }
+
+    .delete-btn:hover {
+      color: #f07178;
+      border-color: rgba(240, 113, 120, 0.4);
+      background: rgba(240, 113, 120, 0.08);
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>📖 Guestbook</h1>
+    <p>Leave a message — it's saved to a real database.</p>
+  </header>
+
+  <main>
+
+    <!-- ── Form (TODO 3) ── -->
+    <div class="form-card">
+      <h2>Sign the Guestbook</h2>
+
+      <form id="guest-form">
+        <label for="name-input">Your Name</label>
+        <input type="text" id="name-input" placeholder="e.g. Link" required>
+
+        <label for="msg-input">Your Message</label>
+        <textarea id="msg-input" placeholder="Say something…" required></textarea>
+
+        <button type="submit">Sign Guestbook</button>
+      </form>
+
+      <div id="status"></div>
+    </div>
+
+    <!-- ── Entry list ── -->
+    <div class="entries-heading">Messages</div>
+    <div id="loading">Loading…</div>
+    <div id="empty">No messages yet — be the first!</div>
+    <div id="entries"></div>
+
+  </main>
+
+  <script>
+    // ── TODO 4 — Initialize the Supabase client ──────────────────────────
+    const SUPABASE_URL = "https://YOUR-PROJECT.supabase.co";
+    const SUPABASE_KEY = "eyJ...YOUR_ANON_KEY";
+    const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    // ── Helper: show a status message below the form ─────────────────────
+    function showStatus(text, isError = false) {
+      const el = document.getElementById("status");
+      el.textContent = text;
+      el.className = isError ? "err" : "ok";
+      setTimeout(() => { el.textContent = ""; el.className = ""; }, 3000);
+    }
+
+    // ── TODO 5 — loadEntries(): READ from Supabase ────────────────────────
+    async function loadEntries() {
+      document.getElementById("loading").style.display = "block";
+      document.getElementById("entries").innerHTML = "";
+      document.getElementById("empty").style.display = "none";
+
+      const { data, error } = await db
+        .from("guestbook")
+        .select("*")
+        .order("created_at", { ascending: false });
+
+      document.getElementById("loading").style.display = "none";
+
+      // Check for errors on every Supabase call
+      if (error) {
+        console.error(error);
+        showStatus("Could not load entries: " + error.message, true);
+        return;
+      }
+
+      // Handle empty table
+      if (!data || data.length === 0) {
+        document.getElementById("empty").style.display = "block";
+        return;
+      }
+
+      // Loop through data and build HTML cards
+      const container = document.getElementById("entries");
+      data.forEach(entry => {
+        // TODO 12 BONUS — format the timestamp nicely
+        const timeStr = new Date(entry.created_at).toLocaleString();
+
+        // TODO 9 — include a delete button on each card with the entry id
+        const card = document.createElement("div");
+        card.className = "entry";
+        card.innerHTML = `
+          <button class="delete-btn" onclick="deleteEntry(${entry.id})" title="Delete">✕</button>
+          <div class="entry-header">
+            <span class="entry-name">${entry.name}</span>
+            <span class="entry-time">${timeStr}</span>
+          </div>
+          <p class="entry-message">${entry.message}</p>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    // ── TODO 6 — Call loadEntries() on page load ──────────────────────────
+    loadEntries();
+
+    // ── TODO 7 — Handle form submit ───────────────────────────────────────
+    document.getElementById("guest-form").addEventListener("submit", async function(e) {
+      e.preventDefault(); // stop page reload
+
+      const nameValue = document.getElementById("name-input").value.trim();
+      const msgValue  = document.getElementById("msg-input").value.trim();
+
+      if (!nameValue || !msgValue) {
+        showStatus("Please fill in both fields.", true);
+        return;
+      }
+
+      // ── TODO 8 — Insert into Supabase ──────────────────────────────────
+      const { error } = await db
+        .from("guestbook")
+        .insert([{ name: nameValue, message: msgValue }]);
+
+      if (error) {
+        showStatus("Error: " + error.message, true);
+        return;
+      }
+
+      // Clear the form fields on success
+      document.getElementById("name-input").value = "";
+      document.getElementById("msg-input").value  = "";
+
+      showStatus("Message saved!");
+
+      // Reload entries so the new one appears at the top
+      loadEntries();
+    });
+
+    // ── TODO 10 — deleteEntry(): DELETE from Supabase ────────────────────
+    async function deleteEntry(id) {
+      const confirmed = confirm("Delete this entry?");
+      if (!confirmed) return;
+
+      const { error } = await db
+        .from("guestbook")
+        .delete()
+        .eq("id", id);
+
+      if (error) {
+        showStatus("Could not delete: " + error.message, true);
+        return;
+      }
+
+      // Refresh the list
+      loadEntries();
+    }
+  </script>
+
+</body>
+</html>
